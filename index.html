@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Listen & Spell</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- 📲 App-style fullscreen -->
+<meta name="theme-color" content="#f7b7ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+
+<style>
+body {
+  margin: 0;
+  font-family: 'Poppins', 'Comic Sans MS', sans-serif;
+  background: url("galaxy.jpg") no-repeat center center fixed;
+  background-size: cover;
+  color: #5a2a6e;
+}
+
+.overlay {
+  background: rgba(255,255,255,0.7);
+  min-height: 100vh;
+  padding: 15px;
+}
+
+.card {
+  background: rgba(255,255,255,0.9);
+  border-radius: 28px;
+  padding: 22px;
+  max-width: 420px;
+  margin: auto;
+  box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+}
+
+h1 {
+  font-size: 1.7rem;
+  margin-bottom: 6px;
+}
+
+.sub {
+  font-style: italic;
+  margin-bottom: 10px;
+}
+
+.stats {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+}
+
+.timer {
+  font-size: 1.4rem;
+  margin: 10px 0;
+}
+
+textarea, input {
+  width: 92%;
+  padding: 14px;
+  font-size: 1rem;
+  border-radius: 22px;
+  border: none;
+  text-align: center;
+}
+
+button {
+  width: 92%;
+  padding: 14px;
+  margin: 8px auto;
+  display: block;
+  font-size: 1.05rem;
+  border-radius: 28px;
+  border: none;
+  cursor: pointer;
+  color: white;
+}
+
+.listen { background: linear-gradient(135deg,#ffb3e6,#cfa3ff); }
+.type   { background: linear-gradient(135deg,#9ad0ff,#6ea8ff); }
+.say    { background: linear-gradient(135deg,#ff9aa2,#ff6f91); }
+.next   { background: linear-gradient(135deg,#a0ffe6,#6debc2); }
+.start  { background: linear-gradient(135deg,#cdb4ff,#ffc8dd); }
+.full   { background: linear-gradient(135deg,#bdb2ff,#ffc6ff); }
+
+.result {
+  font-weight: bold;
+  margin-top: 10px;
+}
+
+/* 🌟 Galaxy star confetti */
+.star {
+  position: fixed;
+  top: -10px;
+  font-size: 18px;
+  animation: fall 1.5s linear forwards;
+  pointer-events: none;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(110vh) rotate(360deg);
+    opacity: 0;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="overlay">
+
+<!-- 📝 SETUP SCREEN -->
+<div class="card" id="setup">
+  <h1>📝 Enter Your Spellings</h1>
+  <div class="sub">One word per line</div>
+
+  <textarea id="wordInput" rows="6"
+    placeholder="because&#10;beautiful&#10;elephant"></textarea>
+
+  <button class="start" onclick="startGame()">🚀 Start Game</button>
+</div>
+
+<!-- 🎮 GAME SCREEN -->
+<div class="card" id="game" style="display:none;">
+
+<h1>🎧 Listen & Spell</h1>
+<div class="sub">Listen carefully!</div>
+
+<div class="stats">
+  <div id="streak">🔥 0</div>
+  <div id="high">🏆 0</div>
+</div>
+
+<div class="timer" id="timer">⏱️ 45</div>
+
+<button class="listen" onclick="speakWord()">🔊 Listen</button>
+
+<input id="answer" placeholder="Type the spelling">
+
+<button class="type" onclick="check()">Submit</button>
+<button class="say" onclick="mic()">🎤 Tap & Speak</button>
+<button class="next" onclick="nextWord()">Next ➡️</button>
+<button class="full" onclick="goFullscreen()">📲 Full Screen</button>
+
+<div class="result" id="result"></div>
+
+</div>
+</div>
+
+<script>
+let words = [];
+let order = [];
+let index = 0;
+let streak = 0;
+let high = 0;
+let time = 45;
+let timer;
+
+/* 🚀 START GAME */
+function startGame() {
+  const input = document.getElementById("wordInput").value.trim();
+  if (!input) return alert("Please enter some spellings!");
+
+  words = input
+    .split("\n")
+    .map(w => w.trim().toLowerCase())
+    .filter(w => w);
+
+  document.getElementById("setup").style.display = "none";
+  document.getElementById("game").style.display = "block";
+
+  startRound();
+}
+
+/* 🐝 ROUND */
+function startRound() {
+  order = [...words].sort(() => Math.random() - 0.5);
+  index = 0;
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timer);
+  time = 45;
+  updateTimer();
+
+  timer = setInterval(() => {
+    time--;
+    updateTimer();
+    if (time === 0) {
+      streak = 0;
+      updateScores();
+      document.getElementById("result").textContent =
+        "⏰ Time’s up! Streak reset";
+      clearInterval(timer);
+    }
+  }, 1000);
+}
+
+function updateTimer() {
+  document.getElementById("timer").textContent = "⏱️ " + time;
+}
+
+function updateScores() {
+  document.getElementById("streak").textContent = "🔥 " + streak;
+  document.getElementById("high").textContent = "🏆 " + high;
+}
+
+/* 🔊 SPEAK */
+function speakWord() {
+  const u = new SpeechSynthesisUtterance(order[index]);
+  u.lang = "en-GB";
+  speechSynthesis.speak(u);
+}
+
+/* ✅ CHECK */
+function check() {
+  const ans = document.getElementById("answer").value.toLowerCase();
+
+  if (ans === order[index]) {
+    streak++;
+    document.getElementById("result").textContent = "🌟 Correct!";
+    confetti();
+
+    if (streak > high) {
+      high = streak;
+      confetti();
+    }
+  } else {
+    streak = 0;
+    document.getElementById("result").textContent =
+      "❌ Wrong — streak reset";
+  }
+
+  updateScores();
+  clearInterval(timer);
+}
+
+/* ➡️ NEXT WORD */
+function nextWord() {
+  index++;
+  document.getElementById("answer").value = "";
+  document.getElementById("result").textContent = "";
+
+  if (index >= order.length) {
+    startRound(); // new round
+  } else {
+    startTimer();
+  }
+}
+
+/* 🎤 MICROPHONE */
+function mic() {
+  if (!("webkitSpeechRecognition" in window)) return;
+  const r = new webkitSpeechRecognition();
+  r.lang = "en-GB";
+  r.start();
+  r.onresult = e => {
+    document.getElementById("answer").value =
+      e.results[0][0].transcript.replace(/\s/g,"").toLowerCase();
+    check();
+  };
+}
+
+/* 🌟 CONFETTI */
+function confetti() {
+  for (let i = 0; i < 25; i++) {
+    const s = document.createElement("div");
+    s.className = "star";
+    s.textContent = "⭐";
+    s.style.left = Math.random() * 100 + "vw";
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 1500);
+  }
+}
+
+/* 📲 FULLSCREEN */
+function goFullscreen() {
+  const el = document.documentElement;
+  if (el.requestFullscreen) el.requestFullscreen();
+  else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+}
+</script>
+
+</body>
+</html>
